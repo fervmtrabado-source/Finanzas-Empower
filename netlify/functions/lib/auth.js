@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const SESSION_HOURS = 12;
+const SESSION_HOURS = 24 * 60; // 60 dias
 const COOKIE_NAME = "fe_session";
 
 function getSigningSecret() {
