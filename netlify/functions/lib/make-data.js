@@ -18,6 +18,12 @@ const {
   getMonthlyContactTasks,
   markMonthlyContacted,
 } = require("./supabase");
+const {
+  hasSession,
+  hasSharedSecret,
+  signPayload,
+  verifyPayload,
+} = require("./auth");
 
 function json(statusCode, body) {
   return {
@@ -28,19 +34,14 @@ function json(statusCode, body) {
 }
 
 function authorizeMake(event) {
-  const expected = process.env.MAKE_SHARED_SECRET;
-  if (!expected) return null;
-
-  const headers = event.headers || {};
-  const provided = headers["x-make-secret"] ||
-    headers["X-Make-Secret"] ||
-    event.queryStringParameters?.secret;
-
-  if (provided !== expected) {
-    return json(401, { error: "No autorizado." });
+  // Cierra por defecto: sin MAKE_SHARED_SECRET configurado, nadie pasa.
+  if (!process.env.MAKE_SHARED_SECRET) {
+    return json(401, { error: "Falta configurar MAKE_SHARED_SECRET en Netlify." });
   }
 
-  return null;
+  if (hasSharedSecret(event) || hasSession(event)) return null;
+
+  return json(401, { error: "No autorizado." });
 }
 
 function getWorkDate(event) {
@@ -84,13 +85,15 @@ function getTaskKey({ row, date }) {
 }
 
 function getContactUrl(item, baseUrl = "https://carterainteligente.netlify.app") {
+  const taskKey = getTaskKey(item);
   const params = new URLSearchParams({
-    key: getTaskKey(item),
+    key: taskKey,
     period: getPeriod(item.date),
     payment_date: formatIsoDate(item.date),
     policy_number: item.row[COLUMNS.policy] || "",
     holder: item.row[COLUMNS.holder] || "",
     plan_name: item.row[COLUMNS.planName] || "",
+    sig: signPayload(taskKey),
   });
   return `${baseUrl}/.netlify/functions/mark-monthly-contacted?${params.toString()}`;
 }
@@ -399,6 +402,15 @@ async function markMonthlyContactedData(event) {
       statusCode: 400,
       headers: { "Content-Type": "text/html; charset=utf-8" },
       body: "Faltan datos para marcar este cliente como contactado.",
+    };
+  }
+
+  // La liga del correo viene firmada; sin firma válida no se escribe nada.
+  if (!verifyPayload(params.key, params.sig)) {
+    return {
+      statusCode: 401,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+      body: "Esta liga no es válida o ya caducó. Abre el correo más reciente.",
     };
   }
 
