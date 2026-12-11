@@ -1,6 +1,10 @@
 const { supabaseFetch } = require("./lib/supabase");
+const { requireAccess } = require("./lib/auth");
 
-exports.handler = async () => {
+exports.handler = async (event) => {
+  const denied = requireAccess(event);
+  if (denied) return denied;
+
   try {
     const uploads = await supabaseFetch("csv_uploads?select=id,file_name,row_count,uploaded_at&order=uploaded_at.desc&limit=1");
     if (!uploads.length) {

@@ -1,10 +1,14 @@
 const { parseCsv, toPolicyRecord } = require("./lib/policies");
 const { supabaseFetch } = require("./lib/supabase");
+const { requireAccess } = require("./lib/auth");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return json(405, { error: "Método no permitido." });
   }
+
+  const denied = requireAccess(event);
+  if (denied) return denied;
 
   try {
     const { fileName = "polizas.csv", csvText } = JSON.parse(event.body || "{}");

@@ -1,8 +1,12 @@
 const { buildReports, weeklyEmail } = require("./lib/policies");
 const { getLatestPolicies, logNotification } = require("./lib/supabase");
 const { sendEmail } = require("./lib/email");
+const { requireSharedSecret } = require("./lib/auth");
 
-exports.handler = async () => {
+exports.handler = async (event) => {
+  const denied = requireSharedSecret(event);
+  if (denied) return denied;
+
   try {
     const policies = await getLatestPolicies();
     const report = buildReports(policies, new Date());
