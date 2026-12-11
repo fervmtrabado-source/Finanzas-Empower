@@ -7,7 +7,21 @@
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <main class="app-shell">
+    <div id="lockScreen" class="lock-screen" hidden>
+      <form id="lockForm" class="lock-card" autocomplete="on">
+        <img class="lock-logo" src="assets/finanzas-empower-logo.jpg?v=20260820" alt="Finanzas Empower">
+        <h1>Agenda de pólizas</h1>
+        <p class="lock-help">Esta información es privada. Escribe la contraseña para entrar.</p>
+        <label class="lock-field" for="lockPassword">
+          Contraseña
+          <input id="lockPassword" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button id="lockSubmit" type="submit">Entrar</button>
+        <p id="lockError" class="lock-error" role="alert"></p>
+      </form>
+    </div>
+
+    <main class="app-shell" id="appShell" hidden>
       <header class="topbar">
         <div class="brand">
           <img src="assets/finanzas-empower-logo.jpg?v=20260820" alt="Finanzas Empower by Maggie Hernández">
@@ -21,6 +35,7 @@
             <input id="csvInput" type="file" accept=".csv,text/csv">
             Subir CSV
           </label>
+          <button id="logoutButton" class="logout-button" type="button">Salir</button>
         </div>
       </header>
 

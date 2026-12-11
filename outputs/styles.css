@@ -723,3 +723,113 @@ tbody tr:hover {
     gap: 4px;
   }
 }
+
+/* ---------- Pantalla de acceso ---------- */
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(160deg, #eef5fb 0%, #dbe8f5 100%);
+}
+
+.lock-screen[hidden] { display: none; }
+
+.lock-card {
+  width: min(100%, 380px);
+  background: #fff;
+  border: 1px solid #dce8f3;
+  border-radius: 14px;
+  padding: 32px 28px;
+  box-shadow: 0 24px 60px rgba(8, 43, 87, 0.16);
+  text-align: center;
+}
+
+.lock-logo {
+  width: 150px;
+  max-width: 70%;
+  height: auto;
+  margin-bottom: 18px;
+}
+
+.lock-card h1 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  color: #082b57;
+}
+
+.lock-help {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #637083;
+}
+
+.lock-field {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #082b57;
+  margin-bottom: 16px;
+}
+
+.lock-field input {
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: #082b57;
+  background: #f7fafd;
+  border: 1px solid #c9dcee;
+  border-radius: 8px;
+}
+
+.lock-field input:focus {
+  outline: none;
+  border-color: #3f8fc5;
+  box-shadow: 0 0 0 3px rgba(63, 143, 197, 0.18);
+}
+
+.lock-card button {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  background: #0a2b52;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.lock-card button:hover { background: #0d3566; }
+.lock-card button:disabled { opacity: 0.6; cursor: progress; }
+
+.lock-error {
+  margin: 14px 0 0;
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c0392b;
+}
+
+.logout-button {
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0a2b52;
+  background: #fff;
+  border: 1px solid #c9dcee;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.logout-button:hover { background: #f2f7fc; }
+
+@media (max-width: 640px) {
+  .lock-card { padding: 26px 20px; }
+}

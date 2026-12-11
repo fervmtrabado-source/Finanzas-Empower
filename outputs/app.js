@@ -42,6 +42,13 @@ const automaticMethods = new Set([
 
 const els = {
   csvInput: document.querySelector("#csvInput"),
+  lockScreen: document.querySelector("#lockScreen"),
+  lockForm: document.querySelector("#lockForm"),
+  lockPassword: document.querySelector("#lockPassword"),
+  lockSubmit: document.querySelector("#lockSubmit"),
+  lockError: document.querySelector("#lockError"),
+  appShell: document.querySelector("#appShell"),
+  logoutButton: document.querySelector("#logoutButton"),
   workDate: document.querySelector("#workDate"),
   fileStatus: document.querySelector("#fileStatus"),
   totalPolicies: document.querySelector("#totalPolicies"),
@@ -577,6 +584,11 @@ async function syncCsvToBackend(text, name) {
 
 async function loadLatestSavedData() {
   const response = await fetch("/.netlify/functions/latest-policies");
+  if (response.status === 401) {
+    const expired = new Error("Tu sesión expiró. Vuelve a entrar con la contraseña.");
+    expired.unauthorized = true;
+    throw expired;
+  }
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || "No se pudo cargar la última información guardada.");
   if (!body.rows?.length || !body.upload) return false;
@@ -609,12 +621,83 @@ function setupEvents() {
   document.querySelector("#copyBirthdays").addEventListener("click", () => copyText("birthdays"));
 }
 
-async function boot() {
-  setupEvents();
-  els.workDate.value = todayInputValue();
+// ---------- Acceso con contraseña ----------
+
+function showLockScreen(message = "") {
+  els.lockError.textContent = message;
+  els.lockScreen.hidden = false;
+  els.appShell.hidden = true;
+  els.lockPassword.value = "";
+  els.lockPassword.focus();
+}
+
+function showApp() {
+  els.lockScreen.hidden = true;
+  els.appShell.hidden = false;
+}
+
+async function isAuthenticated() {
+  try {
+    const response = await fetch("/.netlify/functions/login", { cache: "no-store" });
+    if (!response.ok) return false;
+    const body = await response.json();
+    return Boolean(body.authenticated);
+  } catch (error) {
+    return false;
+  }
+}
+
+async function submitLogin(event) {
+  event.preventDefault();
+  const password = els.lockPassword.value;
+  if (!password) return;
+
+  els.lockSubmit.disabled = true;
+  els.lockError.textContent = "";
+
+  try {
+    const response = await fetch("/.netlify/functions/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    const body = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      showLockScreen(body.error || "No se pudo entrar. Intenta de nuevo.");
+      return;
+    }
+
+    els.lockPassword.value = "";
+    showApp();
+    await loadData();
+  } catch (error) {
+    showLockScreen("No hay conexión con el servidor. Intenta de nuevo.");
+  } finally {
+    els.lockSubmit.disabled = false;
+  }
+}
+
+async function logout() {
+  try {
+    await fetch("/.netlify/functions/login", { method: "DELETE" });
+  } catch (error) {
+    // Aunque falle la llamada, cerramos la vista.
+  }
+  state.rows = [];
+  showLockScreen("Sesión cerrada.");
+}
+
+// ---------- Arranque ----------
+
+async function loadData() {
   try {
     if (await loadLatestSavedData()) return;
   } catch (error) {
+    if (error.unauthorized) {
+      showLockScreen(error.message);
+      return;
+    }
     els.syncStatus.textContent = "No pude leer Supabase en este momento. Muestro la demo hasta que subas o recargues el CSV.";
   }
 
@@ -624,6 +707,21 @@ async function boot() {
   } catch (error) {
     els.fileStatus.textContent = "Sube un CSV para comenzar.";
   }
+}
+
+async function boot() {
+  setupEvents();
+  els.lockForm.addEventListener("submit", submitLogin);
+  els.logoutButton.addEventListener("click", logout);
+  els.workDate.value = todayInputValue();
+
+  if (!(await isAuthenticated())) {
+    showLockScreen();
+    return;
+  }
+
+  showApp();
+  await loadData();
 }
 
 boot();
